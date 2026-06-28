@@ -163,7 +163,7 @@ def bitmap_to_folds(bitmap: np.ndarray, num_pages: int) -> list[dict | None]:
 # Strip HEIGHT = book height in mm so you can place the printed strip directly
 # against the page edge and the marks align with the real fold positions.
 
-STRIP_GAP_MM = 0.15   # gap between adjacent strips
+STRIP_GAP_MM = 1.0    # gap between adjacent strips
 LINE_LW_MM   = 0.20   # line stroke weight
 DOT_R_MM     = 0.40   # dot radius
 MARGIN_MM    = 5.0    # uniform margin on all sides
