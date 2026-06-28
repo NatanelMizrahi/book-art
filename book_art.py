@@ -68,6 +68,9 @@ def render_text_bitmap(text: str, font_path: str | None, num_pages: int, height_
     if len(rows):
         arr = arr[rows[0]:rows[-1] + 1, :]
 
+    # Remove fully-empty columns (inter-letter gaps) so pages aren't wasted on spaces
+    arr = arr[:, arr.any(axis=0)]
+
     final = Image.fromarray(arr.astype(np.uint8) * 255).resize((W, height_px), Image.LANCZOS)
     return np.array(final) > 64
 
@@ -164,7 +167,7 @@ def bitmap_to_folds(bitmap: np.ndarray, num_pages: int) -> list[dict | None]:
 # against the page edge and the marks align with the real fold positions.
 
 STRIP_GAP_MM = 1.0    # gap between adjacent strips
-LINE_LW_MM   = 0.40   # line stroke weight (fold mark)
+LINE_LW_MM   = 0.80   # line stroke weight (fold mark)
 DOT_R_MM     = 0.40   # dot radius
 MARGIN_MM    = 5.0    # uniform margin on all sides
 
