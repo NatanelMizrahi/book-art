@@ -164,7 +164,7 @@ def bitmap_to_folds(bitmap: np.ndarray, num_pages: int) -> list[dict | None]:
 # against the page edge and the marks align with the real fold positions.
 
 STRIP_GAP_MM = 1.0    # gap between adjacent strips
-LINE_LW_MM   = 0.20   # line stroke weight
+LINE_LW_MM   = 0.40   # line stroke weight (fold mark)
 DOT_R_MM     = 0.40   # dot radius
 MARGIN_MM    = 5.0    # uniform margin on all sides
 
@@ -213,6 +213,11 @@ def build_pdf(folds: list[dict | None], book_h_cm: float, out_path: str):
             ty  = yb_mm + (1.0 - fold['top'])    * strip_h_mm
             by_ = yb_mm + (1.0 - fold['bottom']) * strip_h_mm
             mid = (ty + by_) / 2
+
+            # Faint grey guide line — full strip height for alignment
+            c.setStrokeColorRGB(0.75, 0.75, 0.75)
+            c.setLineWidth(0.10 * mm)
+            c.line(cx * mm, yb_mm * mm, cx * mm, (yb_mm + strip_h_mm) * mm)
 
             c.setFillColorRGB(0, 0, 0)
             c.setStrokeColorRGB(0, 0, 0)
