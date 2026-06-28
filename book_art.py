@@ -244,6 +244,13 @@ def _lerpg(a: int, b: int, t: float) -> int:
 
 
 def build_png(folds: list[dict | None], book_h_cm: float, book_w_cm: float, out_path: str):
+    # Crop preview to active fold region so images aren't dwarfed by flat pages
+    active = [i for i, f in enumerate(folds) if f is not None]
+    if active:
+        margin = max(3, (active[-1] - active[0]) // 12)
+        lo = max(0, active[0] - margin)
+        hi = min(len(folds) - 1, active[-1] + margin)
+        folds = folds[lo:hi + 1]
     n = len(folds)
 
     IMG_H   = 900
@@ -328,10 +335,21 @@ def load_image_bitmap(path: str, num_pages: int, height_px: int) -> np.ndarray:
     if len(rows) and len(cols):
         arr = arr[rows[0]:rows[-1]+1, cols[0]:cols[-1]+1]
 
-    W = num_pages * OVERSAMPLE
-    cropped = Image.fromarray(arr)
-    final = cropped.resize((W, height_px), Image.LANCZOS)
-    return np.array(final) < 128
+    IH, IW = arr.shape
+    target_w = num_pages * OVERSAMPLE
+    target_h = height_px
+
+    # Scale preserving aspect ratio; pad blank columns so all pages are addressable
+    scale = min(target_w / IW, target_h / IH)
+    sw = max(1, int(round(IW * scale)))
+    sh = max(1, int(round(IH * scale)))
+    scaled = Image.fromarray(arr).resize((sw, sh), Image.LANCZOS)
+
+    canvas = np.full((target_h, target_w), 255, dtype=np.uint8)
+    y0 = (target_h - sh) // 2
+    x0 = (target_w - sw) // 2
+    canvas[y0:y0+sh, x0:x0+sw] = np.array(scaled)
+    return canvas < 128
 
 
 # ---------------------------------------------------------------------------
