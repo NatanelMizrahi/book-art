@@ -17,6 +17,7 @@ import os
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
+from scipy.ndimage import binary_dilation, binary_erosion
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas as rl_canvas
@@ -326,7 +327,13 @@ def load_image_bitmap(path: str, num_pages: int, height_px: int) -> np.ndarray:
     boolean array that render_text_bitmap produces.
     White = background, dark = ink.
     """
-    img = Image.open(path).convert("L")
+    raw = Image.open(path)
+    if raw.mode in ("RGBA", "LA") or (raw.mode == "P" and "transparency" in raw.info):
+        bg = Image.new("RGBA", raw.size, (255, 255, 255, 255))
+        bg.paste(raw.convert("RGBA"), mask=raw.convert("RGBA").split()[3])
+        img = bg.convert("L")
+    else:
+        img = raw.convert("L")
 
     # Crop to ink bounding box (remove whitespace borders)
     arr = np.array(img)
@@ -335,6 +342,13 @@ def load_image_bitmap(path: str, num_pages: int, height_px: int) -> np.ndarray:
     cols = np.where(ink.any(axis=0))[0]
     if len(rows) and len(cols):
         arr = arr[rows[0]:rows[-1]+1, cols[0]:cols[-1]+1]
+        ink = ink[rows[0]:rows[-1]+1, cols[0]:cols[-1]+1]
+
+    # If image is mostly filled (>50% ink), invert so white regions become ink.
+    # Filled silhouettes have no per-column variation; the white negative space
+    # (e.g. heart interior, flame gaps) carries the interesting structure.
+    if ink.mean() > 0.5:
+        arr = 255 - arr  # invert: white → dark (ink), black → white
 
     W = num_pages * OVERSAMPLE
     cropped = Image.fromarray(arr)
